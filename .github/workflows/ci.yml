@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Superseded PR runs are cancelled; main keeps a result for every commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Checksum-pinned release binary: no third-party action sees the checkout.
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Scan full history with the pattern rules
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --config .gitleaks.toml'
+
+      # Output is discarded because these logs are public
+      - name: Scan full history with the exact-value rules
+        env:
+          LOCAL_CONFIG: ${{ secrets.GITLEAKS_LOCAL_CONFIG }}
+        run: |
+          if [ -z "$LOCAL_CONFIG" ]; then
+            echo "::warning::GITLEAKS_LOCAL_CONFIG is empty; exact-value rules skipped."
+            exit 0
+          fi
+          printf '%s\n' "$LOCAL_CONFIG" > "$RUNNER_TEMP/gitleaks.local.toml"
+          if ! "$RUNNER_TEMP/gitleaks" git --redact --no-banner \
+              --config "$RUNNER_TEMP/gitleaks.local.toml" > /dev/null 2>&1; then
+            echo "::error::Exact-value scan failed; output hidden. Run it locally."
+            exit 1
+          fi

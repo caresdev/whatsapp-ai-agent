@@ -1,0 +1,46 @@
+# Pattern rules for business data the default rules don't know about. CI
+# extends this file with exact-value rules kept in a repository secret.
+title = "whatsapp-ai-agent"
+
+[extend]
+useDefault = true
+
+# Every rule repeats the placeholder allowlist (5511999999999 and friends).
+# A global [[allowlists]] hides default-rule hits such as example_api_key, and
+# one with targetRules is dropped when the exact-value config extends this file.
+
+# Needs +55 or a parenthesised area code: bare digit runs also match message
+# IDs, phone_number_id and timestamps.
+[[rules]]
+id = "br-phone-formatted"
+description = "Brazilian phone number, formatted"
+regex = '''(?:\+55[\s-]?\(?[1-9]{2}\)?|\([1-9]{2}\))[\s-]?9?\d{4}[\s-]?\d{4}'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''9{8}''', '''0{8}''', '''1234-?5678''', '''(?i)your|example|placeholder''']
+
+# The unformatted shape WhatsApp uses for wa_id and the owner number.
+[[rules]]
+id = "br-phone-wa-id"
+description = "Brazilian mobile number in WhatsApp wa_id form"
+regex = '''\b55[1-9]{2}9\d{8}\b'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''9{8}''', '''0{8}''', '''1234-?5678''', '''(?i)your|example|placeholder''']
+
+[[rules]]
+id = "br-cnpj-formatted"
+description = "Brazilian business tax ID, formatted"
+regex = '''\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''9{8}''', '''0{8}''', '''1234-?5678''', '''(?i)your|example|placeholder''']
+
+[[rules]]
+id = "google-sheet-url"
+description = "Google Sheet ID in a spreadsheet URL"
+regex = '''docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]{25,})'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''9{8}''', '''0{8}''', '''1234-?5678''', '''(?i)your|example|placeholder''']

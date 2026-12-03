@@ -1,7 +1,6 @@
 # Security
 
-Problems found in this system and how they were fixed. Each entry is added
-once its fix is deployed.
+Problems found in this system and how they were fixed.
 
 ## Pinned images carried known critical vulnerabilities
 
